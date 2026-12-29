@@ -12,35 +12,38 @@ import EnumsContextProvider from "../context/EnumsContext";
 import ViewsContextProvider from "../context/ViewsContext";
 import WorkSpace from "../components/Workspace";
 import { useThemedPage } from "../hooks";
+import CollabContextProvider from "../context/CollabContext";
 
 export default function Editor() {
   useThemedPage();
 
   return (
     <SettingsContextProvider>
-      <LayoutContextProvider>
-        <TransformContextProvider>
-          <UndoRedoContextProvider>
-            <SelectContextProvider>
-              <AreasContextProvider>
-                <NotesContextProvider>
-                  <TypesContextProvider>
-                    <EnumsContextProvider>
-                      <ViewsContextProvider>
-                        <TablesContextProvider>
-                          <SaveStateContextProvider>
-                            <WorkSpace />
-                          </SaveStateContextProvider>
-                        </TablesContextProvider>
-                      </ViewsContextProvider>
-                    </EnumsContextProvider>
-                  </TypesContextProvider>
-                </NotesContextProvider>
-              </AreasContextProvider>
-            </SelectContextProvider>
-          </UndoRedoContextProvider>
-        </TransformContextProvider>
-      </LayoutContextProvider>
+      <CollabContextProvider>
+        <LayoutContextProvider>
+          <TransformContextProvider>
+            <UndoRedoContextProvider>
+              <SelectContextProvider>
+                <AreasContextProvider>
+                  <NotesContextProvider>
+                    <TypesContextProvider>
+                      <EnumsContextProvider>
+                        <ViewsContextProvider>
+                          <TablesContextProvider>
+                            <SaveStateContextProvider>
+                              <WorkSpace />
+                            </SaveStateContextProvider>
+                          </TablesContextProvider>
+                        </ViewsContextProvider>
+                      </EnumsContextProvider>
+                    </TypesContextProvider>
+                  </NotesContextProvider>
+                </AreasContextProvider>
+              </SelectContextProvider>
+            </UndoRedoContextProvider>
+          </TransformContextProvider>
+        </LayoutContextProvider>
+      </CollabContextProvider>
     </SettingsContextProvider>
   );
 }

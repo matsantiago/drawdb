@@ -27,8 +27,15 @@ import {
   ButtonGroup,
   SideSheet,
   Divider,
+  Toast,
 } from "@douyinfe/semi-ui";
-import { useLayout, useSettings, useDiagram, useSelect } from "../../hooks";
+import {
+  useLayout,
+  useSettings,
+  useDiagram,
+  useSelect,
+  useCollab,
+} from "../../hooks";
 import { DiagramActionsContext } from "../../context/DiagramContext";
 import { UndoRedoActionsContext } from "../../context/UndoRedoContext";
 import { SelectActionsContext } from "../../context/SelectContext";
@@ -71,6 +78,41 @@ export default memo(function Table({
   const { t } = useTranslation();
   const { setSelectedElement, setBulkSelectedElements } =
     useContext(SelectActionsContext);
+  const {
+    acquireTableLock,
+    connectionState,
+    hasTableLock,
+    isTableLockedByOther,
+    releaseTableLocks,
+    tableLocks,
+  } = useCollab();
+  const collaborationLock = tableLocks[tableData.id];
+  const lockedByParticipant = isTableLockedByOther(tableData.id);
+
+  const runWithTableLock = async (action) => {
+    if (connectionState !== "connected") {
+      action();
+      return;
+    }
+    if (lockedByParticipant) {
+      Toast.warning(
+        t("collaboration_table_lock_denied", {
+          name:
+            collaborationLock?.displayName ?? t("collaboration_participant"),
+        }),
+      );
+      return;
+    }
+    const alreadyOwned = hasTableLock(tableData.id);
+    if (!(await acquireTableLock(tableData.id))) {
+      Toast.warning(t("collaboration_table_lock_unavailable"));
+      return;
+    }
+    action();
+    if (!alreadyOwned) {
+      window.setTimeout(() => releaseTableLocks([tableData.id]), 2_000);
+    }
+  };
 
   const borderColor = useMemo(
     () => (settings.mode === "light" ? "border-zinc-300" : "border-zinc-600"),
@@ -99,33 +141,34 @@ export default memo(function Table({
     [tableData.indices],
   );
 
-  const toggleTableCollapse = (e) => {
+  const toggleTableCollapse = async (e) => {
     e.stopPropagation();
     if (layout.readOnly) return;
 
     const collapsed = !tableData.collapsed;
-    setUndoStack((prev) => [
-      ...prev,
-      {
-        action: Action.EDIT,
-        element: ObjectType.TABLE,
-        component: "self",
-        tid: tableData.id,
-        undo: { collapsed: tableData.collapsed },
-        redo: { collapsed },
-        message: t("edit_table", {
-          tableName: tableData.name,
-          extra: "[collapse fields]",
-        }),
-      },
-    ]);
-    setRedoStack([]);
-    updateTable(tableData.id, { collapsed });
+    await runWithTableLock(() => {
+      setUndoStack((prev) => [
+        ...prev,
+        {
+          action: Action.EDIT,
+          element: ObjectType.TABLE,
+          component: "self",
+          tid: tableData.id,
+          undo: { collapsed: tableData.collapsed },
+          redo: { collapsed },
+          message: t("edit_table", {
+            tableName: tableData.name,
+            extra: "[collapse fields]",
+          }),
+        },
+      ]);
+      setRedoStack([]);
+      updateTable(tableData.id, { collapsed });
+    });
   };
 
-  const lockUnlockTable = (e) => {
+  const lockUnlockTable = async (e) => {
     const locking = !tableData.locked;
-    updateTable(tableData.id, { locked: locking });
 
     const lockTable = () => {
       setSelectedElement((prev) => ({
@@ -161,11 +204,11 @@ export default memo(function Table({
       }));
     };
 
-    if (locking) {
-      lockTable();
-    } else {
-      unlockTable();
-    }
+    await runWithTableLock(() => {
+      updateTable(tableData.id, { locked: locking });
+      if (locking) lockTable();
+      else unlockTable();
+    });
   };
 
   const duplicateTable = () => {
@@ -526,10 +569,10 @@ export default memo(function Table({
                   backgroundColor: "#d42020b3",
                 }}
                 icon={<IconMinus />}
-                disabled={layout.readOnly}
+                disabled={layout.readOnly || lockedByParticipant}
                 onClick={() => {
                   if (layout.readOnly) return;
-                  deleteField(fieldData, tableData.id);
+                  runWithTableLock(() => deleteField(fieldData, tableData.id));
                 }}
               />
             ) : settings.showDataTypes ? (

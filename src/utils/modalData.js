@@ -21,8 +21,6 @@ export const getModalTitle = (modal) => {
       return i18n.t("save_as");
     case MODAL.LANGUAGE:
       return i18n.t("language");
-    case MODAL.SHARE:
-      return i18n.t("share");
     default:
       return "";
   }
@@ -56,8 +54,8 @@ export const getOkText = (modal) => {
       return i18n.t("open");
     case MODAL.SAVEAS:
       return i18n.t("save_as");
-    case MODAL.SHARE:
-      return i18n.t("share");
+    case MODAL.NEW:
+      return i18n.t("create");
     default:
       return i18n.t("confirm");
   }

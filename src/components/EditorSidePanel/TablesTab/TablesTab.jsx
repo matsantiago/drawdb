@@ -4,10 +4,11 @@ import { IconEyeOpened, IconEyeClosed } from "@douyinfe/semi-icons";
 import { IconPlus } from "@douyinfe/semi-icons";
 import {
   useSelect,
+  useSettings,
   useDiagram,
   useSaveState,
   useLayout,
-  useSettings,
+  useCollab,
 } from "../../../hooks";
 import { DiagramActionsContext } from "../../../context/DiagramContext";
 import { TransformActionsContext } from "../../../context/TransformContext";
@@ -94,9 +95,28 @@ const TableListItem = memo(function TableListItem({ table }) {
   const { setUndoStack, setRedoStack } = useContext(UndoRedoActionsContext);
   const { settings } = useSettings();
   const { t } = useTranslation();
+  const {
+    acquireTableLock,
+    connectionState,
+    hasTableLock,
+    isTableLockedByOther,
+    releaseTableLocks,
+    tableLocks,
+  } = useCollab();
+  const lockedByParticipant = isTableLockedByOther(table.id);
 
-  const toggleTableVisibility = (e) => {
+  const toggleTableVisibility = async (e) => {
     e.stopPropagation();
+    if (lockedByParticipant) {
+      return;
+    }
+    const alreadyOwned = hasTableLock(table.id);
+    if (
+      connectionState === "connected" &&
+      !(await acquireTableLock(table.id))
+    ) {
+      return;
+    }
     setUndoStack((prev) => [
       ...prev,
       {
@@ -114,6 +134,9 @@ const TableListItem = memo(function TableListItem({ table }) {
     ]);
     setRedoStack([]);
     updateTable(table.id, { hidden: !table.hidden });
+    if (connectionState === "connected" && !alreadyOwned) {
+      window.setTimeout(() => releaseTableLocks([table.id]), 2_000);
+    }
   };
 
   return (
@@ -122,9 +145,12 @@ const TableListItem = memo(function TableListItem({ table }) {
         className="relative"
         header={
           <div className="flex items-center justify-between w-full">
-            <div className="flex items-center gap-2 flex-1 min-w-0">
-              <DragHandle readOnly={layout.readOnly} id={table.id} />
-              <div className="overflow-hidden text-ellipsis whitespace-nowrap shrink-0 max-w-[60%]">
+            <div className="flex items-center gap-2 flex-1">
+              <DragHandle
+                readOnly={layout.readOnly || lockedByParticipant}
+                id={table.id}
+              />
+              <div className="overflow-hidden text-ellipsis whitespace-nowrap">
                 {table.name}
               </div>
               {settings.showComments && table.comment && (
@@ -141,6 +167,14 @@ const TableListItem = memo(function TableListItem({ table }) {
               theme="borderless"
               type="tertiary"
               onClick={toggleTableVisibility}
+              disabled={layout.readOnly || lockedByParticipant}
+              title={
+                lockedByParticipant
+                  ? t("collaboration_table_lock_denied", {
+                      name: tableLocks[table.id]?.displayName,
+                    })
+                  : undefined
+              }
               icon={table.hidden ? <IconEyeClosed /> : <IconEyeOpened />}
               className="me-2"
             />

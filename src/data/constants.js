@@ -112,7 +112,6 @@ export const STATUS = {
 export const SIDESHEET = {
   NONE: 0,
   TIMELINE: 1,
-  VERSIONS: 2,
 };
 
 export const DB = {

@@ -34,7 +34,9 @@ function OwnerCell({ entry, currentUserId }) {
 }
 
 function formatTimestamp(date) {
-  return date ? `${date.toLocaleDateString()} ${date.toLocaleTimeString()}` : "";
+  return date
+    ? `${date.toLocaleDateString()} ${date.toLocaleTimeString()}`
+    : "";
 }
 
 function useColumns({ showType, showOwner, currentUserId }) {

@@ -1,16 +1,17 @@
 services:
   drawdb:
-    image: node:20-alpine
-    container_name: drawdb
+    build: .
+    image: drawdb-collaborative
+    restart: unless-stopped
     ports:
-      - 5173:5173
-    working_dir: /var/www/html
+      - "127.0.0.1:3000:3000"
+    environment:
+      HOST: 0.0.0.0
+      DRAWDB_PASSWORD: "${DRAWDB_PASSWORD:-}"
+      PORT: 3000
+      DATABASE_PATH: /data/drawdb.sqlite
     volumes:
-      - ./:/var/www/html
-    command: sh -c "npm install && npm run dev -- --host"
-    networks:
-      - default
+      - drawdb-data:/data
 
-networks:
-  default:
-    driver: bridge
+volumes:
+  drawdb-data:

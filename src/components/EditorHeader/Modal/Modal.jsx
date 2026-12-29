@@ -1,3 +1,10 @@
+import { fromSchemaQuery } from "../../../utils/importFrom/schemaQuery";
+import { autoArrange } from "../../../utils/autoArrange";
+import { getTableHeight } from "../../../utils/utils";
+import {
+  allowedTypesFor,
+  normalizeAiDiagram,
+} from "../../../utils/importAiDiagram";
 import {
   Button,
   Image,
@@ -28,13 +35,7 @@ import {
 import { isRtl } from "../../../i18n/utils/rtl";
 import { useExtensions } from "../../../context/ExtensionsContext";
 import { importSQL } from "../../../utils/importSQL";
-import { fromSchemaQuery } from "../../../utils/importFrom/schemaQuery";
-import { autoArrange } from "../../../utils/autoArrange";
-import { getTableHeight } from "../../../utils/utils";
-import {
-  allowedTypesFor,
-  normalizeAiDiagram,
-} from "../../../utils/importAiDiagram";
+import { normalizeSQLForParser } from "../../../utils/importSQL/normalize";
 import {
   getModalTitle,
   getModalWidth,
@@ -48,7 +49,6 @@ import ImportWithAiButton from "./ImportWithAiButton";
 import Language from "./Language";
 import Open from "./Open";
 import Rename from "./Rename";
-import Share from "./Share";
 import { mergeCustomTypes } from "../../../utils/customTypes";
 
 const extensionToLanguage = {
@@ -138,8 +138,12 @@ export default function Modal({
         ast = oracleParser.parse(importSource.src);
       } else {
         const parser = new Parser();
+        const normalizedSource = normalizeSQLForParser(
+          importSource.src,
+          targetDatabase,
+        );
 
-        ast = parser.astify(importSource.src, {
+        ast = parser.astify(normalizedSource, {
           database: targetDatabase,
         });
       }
@@ -468,8 +472,6 @@ export default function Modal({
             setLanguage={setUncontrolledLanguage}
           />
         );
-      case MODAL.SHARE:
-        return <Share title={title} setModal={setModal} />;
       default:
         return <></>;
     }
@@ -550,9 +552,8 @@ export default function Modal({
       okText={getOkText(modal)}
       okButtonProps={{
         disabled: okDisabled,
-        hidden: modal === MODAL.SHARE,
       }}
-      hasCancel={modal !== MODAL.SHARE}
+      hasCancel
       cancelText={t("cancel")}
       width={getModalWidth(modal)}
       bodyStyle={{

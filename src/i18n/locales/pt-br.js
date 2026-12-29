@@ -6,6 +6,16 @@ const portuguese = {
 
 const pt = {
   translation: {
+    collaboration_connected: "Conectado",
+    collaboration_connecting: "Conectando",
+    collaboration_disconnected: "Desconectado",
+    collaboration_participants: "{{count}} participantes",
+    collaboration_participants_one: "{{count}} participante",
+    collaboration_participants_other: "{{count}} participantes",
+    collaboration_participant: "Outro participante",
+    collaboration_table_lock_denied: "{{name}} está editando esta tabela",
+    collaboration_table_lock_unavailable: "Tabela indisponível",
+    collaboration_table_lock_pending: "Solicitando acesso para editar...",
     report_bug: "Reportar um erro",
     import_from: "Importar",
     import: "Importar",
